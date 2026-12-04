@@ -131,7 +131,3 @@ The project expects values such as:
 ## Notes
 
 This project is designed as a practical climate-smart farming application for Kenya, with a focus on local conditions, weather-driven decision support, and farmer communication. It combines modern Django backend development with agricultural data APIs and AI-based interpretation to help farmers act before climate risks damage their crops.
-
-## License
-
-This project does not appear to declare a license in the repository contents reviewed here. If you plan to distribute or publish it, add a license file and confirm the intended usage terms.
