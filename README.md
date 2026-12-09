@@ -149,6 +149,22 @@ docker-compose up --build
 The app should be available at:
 - http://localhost:8000
 
+### Production with Docker Compose
+
+The production stack runs Django's WSGI application with Gunicorn behind Nginx. Nginx serves collected static files, and only Nginx is exposed publicly. Configure `.env` with production credentials, a strong `SECRET_KEY`, and the public hostname in `ALLOWED_HOSTS`, then run:
+
+```bash
+docker compose -f docker-compose.prod.yml up --build -d
+```
+
+The application is available on port 80 by default. Set `NGINX_PORT` to change the host port. Apply database migrations during deployment with:
+
+```bash
+docker compose -f docker-compose.prod.yml exec web python manage.py migrate
+```
+
+This stack provides HTTP only. Configure TLS in Nginx before exposing the service publicly; if TLS is terminated upstream, adjust the proxy headers to match that trusted proxy setup.
+
 ## Environment variables
 
 The project expects values such as:
