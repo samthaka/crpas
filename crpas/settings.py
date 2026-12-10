@@ -138,7 +138,7 @@ DATABASES = {
 
 # Use SQLite in-memory database for tests
 # This avoids permission issues and speeds up test execution
-if 'test' in sys.argv:
+if 'test' in sys.argv or 'pytest' in sys.modules:
     DATABASES['default'] = {
         'ENGINE': 'django.db.backends.sqlite3',
         'NAME': ':memory:',
