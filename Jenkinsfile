@@ -23,15 +23,11 @@ pipeline {
             steps {
                 sh '''
                     set -e
-                    if command -v poetry >/dev/null 2>&1 && [ -f pyproject.toml ]; then
-                        poetry run pytest
-                    elif [ -d .venv ]; then
-                        .venv/bin/pytest
-                    elif [ -d venv ]; then
-                        venv/bin/pytest
-                    else
-                        pytest
-                    fi
+                    export PYENV_ROOT="/home/wizard/.pyenv"
+                    export PYENV_VERSION="crpas"
+                    export PATH="$PYENV_ROOT/bin:$PYENV_ROOT/shims:$PATH"
+                    pyenv which python
+                    python -m pytest
                 '''
             }
         }
