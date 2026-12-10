@@ -16,6 +16,10 @@ pipeline {
         }
 
         stage('Test on Kali') {
+            environment {
+                SECRET_KEY = 'ci-test-only-not-for-production'
+                ALLOWED_HOSTS = 'localhost,127.0.0.1,testserver'
+            }
             steps {
                 sh '''
                     set -e
