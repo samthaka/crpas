@@ -111,6 +111,16 @@ docker-compose up --build
 The app should be available at:
 - http://localhost:8000
 
+### Running tests
+
+With the project's Python environment active, run:
+
+```bash
+python -m pytest
+```
+
+Pytest runs the Django tests in `app/tests` against an in-memory SQLite database.
+
 ### Production with Docker Compose
 
 The production stack runs Django's WSGI application with Gunicorn behind Nginx. Nginx serves collected static files, and only Nginx is exposed publicly. Configure `.env` with production credentials, a strong `SECRET_KEY`, and the public hostname in `ALLOWED_HOSTS`, then run:
