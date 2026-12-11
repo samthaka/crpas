@@ -84,3 +84,6 @@ yarn-error.log
 *.bak
 *.tmp
 .env.example
+
+# certbot
+certbot/
