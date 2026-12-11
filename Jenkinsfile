@@ -34,7 +34,12 @@ pipeline {
 
         stage('Deploy to EC2') {
             when {
-                branch 'main'
+                expression {
+                    sh(
+                        script: 'git rev-parse --verify refs/remotes/origin/main >/dev/null 2>&1 && git merge-base --is-ancestor HEAD refs/remotes/origin/main',
+                        returnStatus: true
+                    ) == 0
+                }
             }
             steps {
                 sshagent(credentials: [DEPLOY_CRED_ID]) {
