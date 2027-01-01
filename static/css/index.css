@@ -4,8 +4,9 @@ body{
     justify-content: center;
     align-items: center;
     min-height: 100vh;
-    background: #08291a;
     position: relative;
+    color:#108d00;
+    background-color: #218d00;
 }
 
 .login-bg-section{
@@ -13,7 +14,7 @@ body{
     left: 0;
     top: 50%;
     transform: translateY(-50%);
-    width: 53%;
+    width: 100%;
     height: 100%;
     display: flex;
     flex-direction: column;
@@ -27,6 +28,7 @@ body{
     height: 100%;
     object-fit: cover;
     opacity: 0.9;
+    filter: blur(10px);
     border-radius: 8px;
     box-shadow: 0 0 20px rgba(0, 119, 26, 0.3);
 }
@@ -57,13 +59,14 @@ body{
 
 
 .wrapper{
-    top: -200px;
-    margin-right: -52%;
+    /* top: -200px; */
+    /* margin-right: -5%; */
     position: relative;
     height: 500px;
     width: 850px;
     border: 2px solid rgb(0, 119, 26);
-    background: transparent;
+    background: #08291a;
+    /* background: transparent; */
     box-shadow: 0 0 25px rgb(0, 119, 26);
     overflow: hidden;
     z-index: 1;
@@ -257,6 +260,10 @@ body{
     font-weight: 600;
     z-index: 1;
     overflow: hidden;
+    text-align: center;
+    display: flex;
+    align-items: center;
+    justify-content: center;
 }
 
 .btn1::before{

@@ -1,5 +1,5 @@
 from django import forms
-from .models import CustomUser, Farmer
+from .models import CustomUser, Farmer, Farm
 from django.contrib.auth.forms import AuthenticationForm, UserCreationForm
 from django.contrib.auth import get_user_model
 
@@ -118,14 +118,13 @@ class CustomUserCreationForm(UserCreationForm):
         # Add more descriptive help text for password requirements
         self.fields['password1'].help_text = 'Your password must contain at least 8 characters.'
 
-class FarmerRegistrationForm(forms.ModelForm):
+class FarmerProfileForm(forms.ModelForm):
     """
-    Form for farmers to register their plot details and contact information.
-    Uses device GPS for coordinates and requires administrative location (sub-county/ward).
+    Form for farmers to register/edit their personal details.
     """
     class Meta:
         model = Farmer
-        fields = ['fname', 'lname', 'phone', 'email', 'county', 'sub_county', 'ward', 'lat', 'long', 'crop_type']
+        fields = ['fname', 'lname', 'phone', 'email']
         widgets = {
             'fname': forms.TextInput(attrs={
                 'class': 'form-control',
@@ -147,11 +146,54 @@ class FarmerRegistrationForm(forms.ModelForm):
                 'placeholder': 'your.email@example.com',
                 'required': False
             }),
+        }
+
+    def clean(self):
+        """
+        Validate that at least phone number or email is provided.
+        """
+        cleaned_data = super().clean()
+        phone = cleaned_data.get('phone')
+        email = cleaned_data.get('email')
+        
+        # At least one of phone or email must be provided
+        if not phone and not email:
+            raise forms.ValidationError(
+                "Please provide either a phone number or an email address (or both)."
+            )
+        
+        return cleaned_data
+
+
+class FarmRegistrationForm(forms.ModelForm):
+    """
+    Form for farms to register/edit farm details including location and crop type.
+    Uses device GPS for coordinates and requires administrative location (sub-county/ward).
+    """
+    class Meta:
+        model = Farm
+        fields = ['farm_name', 'crop_type', 'farm_size', 'county', 'sub_county', 'ward', 'lat', 'long']
+        widgets = {
+            'farm_name': forms.TextInput(attrs={
+                'class': 'form-control',
+                'placeholder': 'e.g., Main Farm, North Field (optional)',
+                'required': False
+            }),
+            'crop_type': forms.Select(attrs={
+                'class': 'form-control',
+                'required': True
+            }),
+            'farm_size': forms.NumberInput(attrs={
+                'class': 'form-control',
+                'placeholder': 'Enter farm size in acres',
+                'step': 'any',
+                'required': True,
+                'min': '0'
+            }),
             'county': forms.TextInput(attrs={
                 'class': 'form-control',
-                'placeholder': 'County will be auto-detected from GPS',
+                'placeholder': 'County (auto-detected from GPS, editable)',
                 'required': False,
-                'readonly': True
             }),
             'sub_county': forms.TextInput(attrs={
                 'class': 'form-control',
@@ -175,24 +217,117 @@ class FarmerRegistrationForm(forms.ModelForm):
                 'step': 'any',
                 'required': False,
             }),
-            'crop_type': forms.Select(attrs={
-                'class': 'form-control',
-                'required': True
-            })
         }
 
     def clean(self):
         """
-        Validate that at least phone number or email is provided.
+        Validate that farm_size is provided and positive.
+        And ensure sub_county and ward are provided.
         """
         cleaned_data = super().clean()
-        phone = cleaned_data.get('phone')
-        email = cleaned_data.get('email')
+        farm_size = cleaned_data.get('farm_size')
+        sub_county = cleaned_data.get('sub_county')
+        ward = cleaned_data.get('ward')
         
-        # At least one of phone or email must be provided
-        if not phone and not email:
-            raise forms.ValidationError(
-                "Please provide either a phone number or an email address (or both)."
-            )
+        if farm_size is None or farm_size <= 0:
+            raise forms.ValidationError("Farm size must be greater than 0 acres.")
+        
+        if not sub_county or not sub_county.strip():
+            raise forms.ValidationError("Sub-County is required. Please enter your sub-county or select it from the list.")
+        
+        if not ward or not ward.strip():
+            raise forms.ValidationError("Ward is required. Please enter your ward or select it from the list.")
         
         return cleaned_data
+
+
+# Keep the old form name for backward compatibility during transition
+FarmerRegistrationForm = FarmRegistrationForm
+class EmailVerificationForm(forms.Form):
+    """
+    Form for users to enter the 6-digit verification code sent to their email.
+    """
+    verification_code = forms.CharField(
+        label="Verification Code",
+        max_length=6,
+        min_length=6,
+        widget=forms.TextInput(attrs={
+            'class': 'form-control text-center',
+            'placeholder': '000000',
+            'inputmode': 'numeric',
+            'pattern': '[0-9]{6}',
+            'autocomplete': 'off',
+            'maxlength': '6',
+            'style': 'font-size: 2rem; letter-spacing: 0.5rem; font-weight: bold;'
+        }),
+        help_text='Enter the 6-digit code sent to your email address.'
+    )
+    
+    def clean_verification_code(self):
+        """
+        Validate that the code contains only digits.
+        """
+        code = self.cleaned_data.get('verification_code')
+        if code and not code.isdigit():
+            raise forms.ValidationError("Verification code must contain only numbers.")
+        return code
+
+class PhoneAuthenticationForm(forms.Form):
+    """
+    Form for phone-based authentication.
+    Users enter their phone number to sign in or sign up.
+    """
+    phone = forms.CharField(
+        label="Phone Number",
+        max_length=15,
+        widget=forms.TextInput(attrs={
+            'class': 'form-control',
+            'placeholder': '+254712345678 or 0712345678',
+            'autocomplete': 'tel',
+            'inputmode': 'tel',
+            'pattern': r'^\+?1?\d{9,15}$'
+        }),
+        help_text='Enter your phone number in international format (+254...) or local format (07...).'
+    )
+    
+    def clean_phone(self):
+        """
+        Validate that the phone number has the correct format.
+        """
+        phone = self.cleaned_data.get('phone')
+        if phone:
+            if not phone.replace('+', '').replace('0', '').isdigit():
+                raise forms.ValidationError("Phone number must contain only digits, optional +, and 0 prefix.")
+            if not (9 <= len(phone.replace('+', '').lstrip('0')) <= 15):
+                raise forms.ValidationError("Phone number must be between 9 and 15 digits.")
+        return phone
+
+
+class PhoneVerificationForm(forms.Form):
+    """
+    Form for users to enter the 6-digit verification code sent to their phone.
+    """
+    verification_code = forms.CharField(
+        label="Verification Code",
+        max_length=6,
+        min_length=6,
+        widget=forms.TextInput(attrs={
+            'class': 'form-control text-center',
+            'placeholder': '000000',
+            'inputmode': 'numeric',
+            'pattern': '[0-9]{6}',
+            'autocomplete': 'off',
+            'maxlength': '6',
+            'style': 'font-size: 2rem; letter-spacing: 0.5rem; font-weight: bold;'
+        }),
+        help_text='Enter the 6-digit code sent to your phone number.'
+    )
+    
+    def clean_verification_code(self):
+        """
+        Validate that the code contains only digits.
+        """
+        code = self.cleaned_data.get('verification_code')
+        if code and not code.isdigit():
+            raise forms.ValidationError("Verification code must contain only numbers.")
+        return code
