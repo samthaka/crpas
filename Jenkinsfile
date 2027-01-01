@@ -34,15 +34,20 @@ pipeline {
 
         stage('Deploy to EC2') {
             when {
-                branch 'main'
+                expression {
+                    sh(
+                        script: 'git rev-parse --verify refs/remotes/origin/main >/dev/null 2>&1 && git merge-base --is-ancestor HEAD refs/remotes/origin/main',
+                        returnStatus: true
+                    ) == 0
+                }
             }
             steps {
                 sshagent(credentials: [DEPLOY_CRED_ID]) {
                     sh '''
                         set -e
-                        ssh -o StrictHostKeyChecking=yes "${EC2_USER}@${EC2_HOST}" << 'EOF'
+                        ssh -o StrictHostKeyChecking=yes "${EC2_USER}@${EC2_HOST}" "APP_DIR='${REMOTE_APP_DIR}' bash -s" << 'EOF'
                             set -e
-                            cd "${REMOTE_APP_DIR}"
+                            cd "${APP_DIR}"
                             git pull --ff-only
                             docker compose -f docker-compose.prod.yml up -d --build
                             docker compose -f docker-compose.prod.yml exec -T web python manage.py migrate --noinput

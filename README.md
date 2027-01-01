@@ -1,159 +1,135 @@
 # CRPAS
 
-CRPAS (Climate-Responsive Precision Agriculture System) is a Django-based agricultural decision-support platform built for Kenyan smallholder farmers. The system helps farmers register their farms, connect location and crop information, receive climate and soil insights, and get practical advisory messages that support planting, crop protection, and risk management decisions.
+**Climate-Responsive Precision Agriculture System** is a Django application that turns farm location, crop, and weather information into localized agricultural risk insights and advisories for smallholder farmers in Kenya.
 
-## What the system does
+CRPAS brings together farmer and farm management, geospatial lookup, weather data, risk analysis, and notifications in one application. It is built as a practical full-stack project, with Django-rendered pages, external data integrations, scheduled work, and automated tests.
 
-CRPAS combines farm registration, geolocation, weather analysis, risk detection, and notification delivery into a single platform.
+## The problem
 
-Key capabilities include:
-- Farmer account creation with email and phone verification
-- Farm registration with GPS coordinates, acreage, crop type, and location details
-- Reverse geocoding to identify county, sub-county, and ward from GPS coordinates
-- Weather and soil data collection using external climate APIs
-- Risk analysis for flood, pest, and dry spell conditions
-- Daily or triggered agricultural advisories for farmers
-- Multi-channel notifications through the web dashboard, email, and SMS
-- AI-powered conversation support for agronomy questions
-- Scheduled background tasks for automated advisory processing
+Farmers make time-sensitive decisions with highly local context: where a field is, what is being grown, and what weather and soil conditions are expected. Generic alerts can be difficult to act on. CRPAS models each farmer and farm so that weather signals and recommendations can be associated with a crop and location.
 
-## Problem it solves
+## What it does
 
-Smallholder farmers in Kenya often face major uncertainty around:
-- Sudden rainfall and false-start planting conditions
-- Prolonged dry spells that stress crops
-- Pest outbreaks under warm, humid conditions
-- Poor access to localized agricultural information
-- Delayed communication about weather-based risks
+- **Farmer accounts:** Custom email-based Django user model, with email and phone verification flows.
+- **Farm profiles:** Supports maize, beans, and intercropped maize-and-beans farms, including acreage, GPS coordinates, and Kenyan administrative location.
+- **Location resolution:** Uses reverse geocoding and a local Kenya administrative geography database to resolve county, sub-county, and ward.
+- **Weather and risk insights:** Retrieves forecast and soil data, then generates farm-specific advisories and risk analysis.
+- **Conversations:** Stores chat threads associated with a farmer and, optionally, a specific farm.
+- **Notifications:** Persists dashboard notifications and supports configurable website, email, and SMS delivery preferences.
+- **Scheduled processing:** Includes management commands and scheduled tasks for advisory and notification workflows.
 
-CRPAS addresses this by making crop and weather information more accessible, localized, and actionable. Instead of relying only on scattered advice, farmers receive data-driven recommendations based on their own farm location and crop profile.
+## Engineering highlights
 
-## Main features
+- Django models connect accounts, farmers, farms, chat threads, notification preferences, and notification history.
+- External integrations are separated into application modules for weather/geocoding, risk analysis, and message delivery.
+- Advisory processing includes retries for data retrieval and skips sending an advisory when required live data is unavailable.
+- Tests use Django's test framework with pytest/pytest-django; external service calls are mocked in relevant test cases.
+- Docker Compose configurations provide a development stack and a production-oriented Gunicorn/Nginx stack.
 
-### Farmer and farm management
-- Secure custom user accounts using Django authentication
-- Email verification and phone verification flows
-- Farmer profile creation and farm registration
-- Support for maize and bean cropping systems, including intercropped farms
+## Architecture
 
-### Location-aware agriculture
-- GPS-based farm registration
-- Reverse geocoding against Kenya administrative geography data
-- County and ward-level awareness for local advisory generation
-
-### Climate and risk intelligence
-- Weather forecast retrieval from Open-Meteo
-- Soil moisture and temperature checks
-- Risk detection using Groq-hosted large language models and meteorological thresholds
-- Daily advisory generation tailored to the farmer's crop and conditions
-
-### Communication and alerts
-- Website notifications stored in the application database
-- Email alerts via Gmail SMTP
-- SMS alerts through an external gateway
-- Notification preference controls per farmer
-
-### AI assistant
-- Chat thread support for agricultural conversations
-- Context-aware advisor responses using weather and soil information
-- Real-time recommendations tied to the specific farm and crop
-
-## Tech stack
-
-This application is built using the following technologies:
-
-- Python 3
-- Django 5.2
-- PostgreSQL (main production/database layer)
-- SQLite (used for certain local/offline data and test database behavior)
-- Docker and Docker Compose
-- HTML / CSS / JavaScript
-- Django templates and static assets
-- Django-allauth for social authentication and account integration
-- Django APScheduler for task scheduling
-- Custom Django models and admin interface
-- Requests library for API integrations
-- Python-dotenv for environment management
-- Groq API for agricultural risk analysis and advisory generation
-- Open-Meteo API for rainfall and soil data
-- OpenStreetMap/Nominatim-style reverse geocoding support
-- Kenya administrative GIS data stored locally in `county-data/kenya_admin.db`
-- Gmail SMTP for email delivery
-- External SMS gateway via HTTP JSON request
-
-## Setup and run
-
-### Option 1: Local Python environment
-1. Create and activate a virtual environment.
-2. Install dependencies:
-   ```bash
-   pip install -r requirements.txt
-   ```
-3. Copy the example environment file and add your configuration:
-   ```bash
-   cp .env.example .env
-   ```
-4. Update the values for your database, Groq key, Gmail credentials, security settings, and SMS gateway.
-5. Run migrations:
-   ```bash
-   python manage.py migrate
-   ```
-6. Start the application:
-   ```bash
-   python manage.py runserver
-   ```
-
-### Option 2: Docker Compose
-```bash
-docker-compose up --build
+```mermaid
+flowchart LR
+    Browser[Farmer or staff browser] --> Django[Django views and templates]
+    Django --> DB[(PostgreSQL)]
+    Django --> Geo[Geocoding and Kenya location data]
+    Django --> Weather[Weather and soil APIs]
+    Django --> Risk[Risk analysis and advisory generation]
+    Scheduler[Scheduled tasks] --> Weather
+    Weather --> Risk
+    Risk --> Notifications[Notification service]
+    Django --> Notifications
+    Notifications --> DB
+    Notifications --> Channels[Dashboard, email, SMS]
 ```
 
-The app should be available at:
-- http://localhost:8000
+## Technology
 
-### Running tests
+| Area | Technologies |
+| --- | --- |
+| Backend | Python 3.10, Django 5.2 |
+| Data | PostgreSQL; SQLite for the automated test database |
+| Frontend | Django templates, HTML, CSS, JavaScript |
+| Integrations | Open-Meteo, Nominatim/OpenStreetMap, Groq, SMTP, configurable SMS gateway |
+| Background work | APScheduler and Django management commands |
+| Testing | pytest, pytest-django, Django test framework |
+| Deployment | Docker Compose, Gunicorn, Nginx |
 
-With the project's Python environment active, run:
+## Run locally with Docker Compose
 
-```bash
-python -m pytest
+You need Docker with the Compose plugin. Create a `.env` file in the project root with local development values:
+
+```dotenv
+SECRET_KEY=replace-with-a-local-development-secret
+DEBUG=True
+ALLOWED_HOSTS=localhost,127.0.0.1,testserver
+DB_NAME=crpas
+DB_USER=crpas
+DB_PASSWORD=change-this-local-password
 ```
 
-Pytest runs the Django tests in `app/tests` against an in-memory SQLite database.
+Start the application and database, then apply migrations:
 
-### Production with Docker Compose
+```bash
+docker compose up --build -d
+docker compose exec web python manage.py migrate
+```
 
-The production stack runs Django's WSGI application with Gunicorn behind Nginx. Nginx serves collected static files, and only Nginx is exposed publicly. Configure `.env` with production credentials, a strong `SECRET_KEY`, and the public hostname in `ALLOWED_HOSTS`, then run:
+Open [http://localhost:8000](http://localhost:8000). To follow application logs or stop the services:
+
+```bash
+docker compose logs -f web
+docker compose down
+```
+
+The Compose file supplies the database host and port to the web container. For features that call external services, add the relevant credentials or endpoint to `.env`:
+
+| Variable | Needed for |
+| --- | --- |
+| `GROQ_API_KEY` | LLM-assisted risk analysis and advisory generation |
+| `GMAIL_ADDRESS`, `GMAIL_APP_PASSWORD` | Outbound email using Gmail SMTP |
+| `SMS_GATEWAY_URL` | Outbound SMS through your gateway |
+| `GOOGLE_OAUTH2_CLIENT_ID`, `GOOGLE_OAUTH2_CLIENT_SECRET` | Google sign-in |
+
+These integrations are not needed to run the automated test suite. Keep real credentials out of source control.
+
+## Run the tests
+
+Use Python 3.10 and install the dependencies from `requirements.txt`. The pytest configuration discovers tests under `app/tests` and uses an in-memory SQLite database.
+
+```bash
+python -m pip install -r requirements.txt
+SECRET_KEY=pytest-local-secret ALLOWED_HOSTS=localhost,127.0.0.1,testserver \
+  python -m pytest
+```
+
+`SECRET_KEY` and `ALLOWED_HOSTS` are read by Django settings during test startup. The database variables and external-service credentials are not required for pytest.
+
+## Production deployment
+
+The production Compose configuration runs Django with Gunicorn behind Nginx:
 
 ```bash
 docker compose -f docker-compose.prod.yml up --build -d
+docker compose -f docker-compose.prod.yml exec web python manage.py migrate --noinput
 ```
 
-The application is available on port 80 by default. Set `NGINX_PORT` to change the host port. Apply database migrations during deployment with:
+Configure production values in `.env`, including a strong `SECRET_KEY`, database credentials, and the production host in `ALLOWED_HOSTS`. The included Nginx configuration does not itself provide a complete TLS setup; configure TLS or a trusted upstream before exposing the service publicly.
 
-```bash
-docker compose -f docker-compose.prod.yml exec web python manage.py migrate
+## Project layout
+
+```text
+app/
+  models.py             Account, farmer, farm, chat, and notification data
+  views.py              Web and application endpoints
+  utils.py              Weather, geocoding, and advisory utilities
+  risk_analysis.py      Weather-risk analysis
+  notification_utils.py Notification channel delivery
+  tasks.py              Scheduled advisory processing
+  tests/                Django test suite
+crpas/
+  settings.py           Django configuration
+  urls.py               Project URL routing
+county-data/
+  kenya_admin.db        Local administrative geography data
 ```
-
-This stack provides HTTP only. Configure TLS in Nginx before exposing the service publicly; if TLS is terminated upstream, adjust the proxy headers to match that trusted proxy setup.
-
-## Environment variables
-
-The project expects values such as:
-- SECRET_KEY
-- DEBUG
-- ALLOWED_HOSTS
-- DB_NAME
-- DB_USER
-- DB_PASSWORD
-- DB_HOST
-- DB_PORT
-- GROQ_API_KEY
-- GMAIL_ADDRESS
-- GMAIL_APP_PASSWORD
-- SMS_GATEWAY_URL
-- Google OAuth credentials for allauth
-
-## Notes
-
-This project is designed as a practical climate-smart farming application for Kenya, with a focus on local conditions, weather-driven decision support, and farmer communication. It combines modern Django backend development with agricultural data APIs and AI-based interpretation to help farmers act before climate risks damage their crops.
